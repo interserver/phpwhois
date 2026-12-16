@@ -60,7 +60,7 @@ class il_handler {
             unset($reg['domain']['remarks']);
 
         if (isset($reg['domain']['descr:'])) {
-            while (list($key, $val) = each($reg['domain']['descr:'])) {
+            while (list($key, $val) = \phpwhois_each($reg['domain']['descr:'])) {
                 $v = trim(substr(strstr($val, ':'), 1));
                 if (strstr($val, '[organization]:')) {
                     $reg['owner']['organization'] = $v;

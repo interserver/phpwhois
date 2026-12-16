@@ -24,6 +24,8 @@
 
 namespace phpWhois;
 
+require_once __DIR__ . '/compat.php';
+
 use phpWhois\IpTools;
 
 /**
@@ -359,7 +361,7 @@ class WhoisClient
         $output = '';
         $pre = '';
 
-        while (list($key, $val) = each($lines)) {
+        while (list($key, $val) = \phpwhois_each($lines)) {
             $val = trim($val);
 
             $pos = strpos(strtoupper($val), '<PRE>');
@@ -395,7 +397,7 @@ class WhoisClient
         $rawdata = array();
         $null = 0;
 
-        while (list($key, $val) = each($output)) {
+        while (list($key, $val) = \phpwhois_each($output)) {
             $val = trim($val);
             if ($val == '') {
                 if (++$null > 2) {
@@ -568,7 +570,7 @@ class WhoisClient
 
         reset($a2);
 
-        while (list($key, $val) = each($a2)) {
+        while (list($key, $val) = \phpwhois_each($a2)) {
             if (isset($a1[$key])) {
                 if (is_array($val)) {
                     if ($key != 'nserver') {

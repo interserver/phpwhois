@@ -46,7 +46,7 @@ class zanet_handler {
 
         $rawdata = array();
 
-        while (list($key, $line) = each($data_str['rawdata'])) {
+        while (list($key, $line) = \phpwhois_each($data_str['rawdata'])) {
             if (strpos($line, ' Contact ') !== false) {
                 $pos = strpos($line, ':');
 

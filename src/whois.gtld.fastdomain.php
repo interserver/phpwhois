@@ -44,7 +44,7 @@ class fastdomain_handler {
             'domain.status' => 'Status:'
         );
 
-        while (list($key, $val) = each($data_str)) {
+        while (list($key, $val) = \phpwhois_each($data_str)) {
             $faststr = strpos($val, ' (FAST-');
             if ($faststr)
                 $data_str[$key] = substr($val, 0, $faststr);
@@ -58,7 +58,7 @@ class fastdomain_handler {
         if (isset($r['domain']['nserver'])) {
             reset($r['domain']['nserver']);
 
-            while (list($key, $val) = each($r['domain']['nserver'])) {
+            while (list($key, $val) = \phpwhois_each($r['domain']['nserver'])) {
                 if ($val == '=-=-=-=')
                     unset($r['domain']['nserver'][$key]);
             }

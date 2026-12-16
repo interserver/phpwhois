@@ -67,7 +67,7 @@ class apnic_handler {
 
             $r['registered'] = 'yes';
 
-            while (list($key, $val) = each($contacts))
+            while (list($key, $val) = \phpwhois_each($contacts))
                 if (isset($rb[$key])) {
                     if (is_array($rb[$key]))
                         $blk = $rb[$key][count($rb[$key]) - 1];

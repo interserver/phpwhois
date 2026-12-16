@@ -40,12 +40,12 @@ class nu_handler {
         );
 
         $r = array();
-        while (list($key, $val) = each($data_str['rawdata'])) {
+        while (list($key, $val) = \phpwhois_each($data_str['rawdata'])) {
             $val = trim($val);
 
             if ($val != '') {
                 if ($val == 'Domain servers in listed order:') {
-                    while (list($key, $val) = each($data_str['rawdata'])) {
+                    while (list($key, $val) = \phpwhois_each($data_str['rawdata'])) {
                         $val = trim($val);
                         if ($val == '')
                             break;
@@ -56,7 +56,7 @@ class nu_handler {
 
                 reset($items);
 
-                while (list($field, $match) = each($items))
+                while (list($field, $match) = \phpwhois_each($items))
                     if (strstr($val, $match)) {
                         $r['regrinfo']['domain'][$field] = trim(substr($val, strlen($match)));
                         break;

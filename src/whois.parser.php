@@ -37,7 +37,7 @@ function generic_parser_a($rawdata, $translate, $contacts, $main = 'domain', $da
     $r = $blocks['main'];
     $ret['registered'] = 'yes';
 
-    while (list($key, $val) = each($contacts))
+    while (list($key, $val) = \phpwhois_each($contacts))
         if (isset($r[$key])) {
             if (is_array($r[$key]))
                 $blk = $r[$key][count($r[$key]) - 1];
@@ -66,7 +66,7 @@ function generic_parser_a_blocks($rawdata, $translate, &$disclaimer) {
     $gkey = 'main';
     $dend = false;
 
-    while (list($key, $val) = each($rawdata)) {
+    while (list($key, $val) = \phpwhois_each($rawdata)) {
         $val = trim($val);
 
         if ($val != '' && ($val[0] == '%' || $val[0] == '#')) {
@@ -98,7 +98,7 @@ function generic_parser_a_blocks($rawdata, $translate, &$disclaimer) {
             if ($k == '')
                 continue;
             if (strstr($k, '.')) {
-                eval("\$block" . getvarname($k) . "=\$v;");
+                \phpwhois_set($block, $k, $v);
                 continue;
             }
         } else
@@ -317,10 +317,10 @@ function generic_parser_b($rawdata, $items = array(), $dateformat = 'mdy', $hasr
             'Zone Email:' => 'zone.email'
         );
 
-    $r = '';
+    $r = array();
     $disok = true;
 
-    while (list($key, $val) = each($rawdata)) {
+    while (list($key, $val) = \phpwhois_each($rawdata)) {
         if (trim($val) != '') {
             if (($val[0] == '%' || $val[0] == '#') && $disok) {
                 $r['disclaimer'][] = trim(substr($val, 1));
@@ -331,16 +331,15 @@ function generic_parser_b($rawdata, $items = array(), $dateformat = 'mdy', $hasr
             $disok = false;
             reset($items);
 
-            while (list($match, $field) = each($items)) {
+            while (list($match, $field) = \phpwhois_each($items)) {
                 $pos = strpos($val, $match);
 
                 if ($pos !== false) {
                     if ($field != '') {
-                        $var = '$r' . getvarname($field);
                         $itm = trim(substr($val, $pos + strlen($match)));
 
                         if ($itm != '')
-                            eval($var . '="' . str_replace('"', '\"', $itm) . '";');
+                            \phpwhois_set($r, $field, $itm);
                     }
 
                     if (!$scanall)
@@ -382,7 +381,7 @@ function get_blocks($rawdata, $items, $partial_match = false, $def_block = false
     $r = array();
     $endtag = '';
 
-    while (list($key, $val) = each($rawdata)) {
+    while (list($key, $val) = \phpwhois_each($rawdata)) {
         $val = trim($val);
         if ($val == '')
             continue;
@@ -407,9 +406,8 @@ function get_blocks($rawdata, $items, $partial_match = false, $def_block = false
                     $endtag = $last;
                     $line = $val;
                 } else {
-                    $var = getvarname(strtok($field, '#'));
                     $itm = trim(substr($val, $pos + strlen($match)));
-                    eval('$r' . $var . '=$itm;');
+                    \phpwhois_set($r, strtok($field, '#'), $itm);
                 }
 
                 break;
@@ -426,7 +424,7 @@ function get_blocks($rawdata, $items, $partial_match = false, $def_block = false
 
         // Block found, get data ...
 
-        while (list($key, $val) = each($rawdata)) {
+        while (list($key, $val) = \phpwhois_each($rawdata)) {
             $val = trim($val);
 
             if ($val == '' || $val == str_repeat($val[0], strlen($val)))
@@ -473,9 +471,9 @@ function get_blocks($rawdata, $items, $partial_match = false, $def_block = false
             $pos = strpos($line, $match);
 
             if ($pos !== false) {
-                $var = getvarname(strtok($field, '#'));
-                if ($var != '[]')
-                    eval('$r' . $var . '=$block;');
+                $vdef = strtok($field, '#');
+                if (getvarname($vdef) != '[]')
+                    \phpwhois_set($r, $vdef, $block);
             }
         }
     }
@@ -556,14 +554,14 @@ function get_contact($array, $extra_items = array(), $has_org = false) {
         $items = $extra_items;
     }
 
-    while (list($key, $val) = each($array)) {
+    while (list($key, $val) = \phpwhois_each($array)) {
         $ok = true;
 
         while ($ok) {
             reset($items);
             $ok = false;
 
-            while (list($match, $field) = each($items)) {
+            while (list($match, $field) = \phpwhois_each($items)) {
                 $pos = strpos(strtolower($val), $match);
 
                 if ($pos === false)
@@ -571,11 +569,8 @@ function get_contact($array, $extra_items = array(), $has_org = false) {
 
                 $itm = trim(substr($val, $pos + strlen($match)));
 
-                /**
-                 * @todo Get rid of eval
-                 */
                 if ($field != '' && $itm != '') {
-                    eval('$r' . getvarname($field) . '=$itm;');
+                    \phpwhois_set($r, $field, $itm);
                 }
 
                 $val = trim(substr($val, 0, $pos));
@@ -646,7 +641,7 @@ function get_contact($array, $extra_items = array(), $has_org = false) {
     }
 
     if (isset($r['name']) && is_array($r['name'])) {
-        $r['name'] = implode($r['name'], ' ');
+        $r['name'] = implode(' ', $r['name']);
     }
 
     if (!empty($array)) {
@@ -740,7 +735,7 @@ function get_date($date, $format) {
         reset($res);
         $ok = true;
 
-        while (list($key, $val) = each($res)) {
+        while (list($key, $val) = \phpwhois_each($res)) {
             if ($val == '' || $key == '')
                 continue;
 
