@@ -23,7 +23,6 @@
  */
 
 namespace phpWhois;
-use Mso\IdnaConvert\IdnaConvert;
 
 /**
  * phpWhois main class
@@ -63,10 +62,33 @@ class Whois extends WhoisClient
     }
 
     /**
+     * The ASCII (punycode) form of an internationalized domain name, by PHP's intl
+     * (UTS #46), which replaced mso/idna-convert 1.x: that library uses $str{$i} offsets,
+     * a compile error since PHP 8.0, so every lookup died. A query that is all ASCII, or
+     * that intl cannot convert, is returned unchanged; in an address only the
+     * part after the last @ is converted.
+     *
+     * @param string $query
+     * @return string
+     */
+    public static function idnToAscii($query)
+    {
+        if ($query === '' || !preg_match('/[^\x00-\x7f]/', $query) || !function_exists('idn_to_ascii')) {
+            return $query;
+        }
+        // an address: only its domain is converted, as mso/idna-convert did
+        $at = strrpos($query, '@');
+        $local = $at === false ? '' : substr($query, 0, $at + 1);
+        $domain = $at === false ? $query : substr($query, $at + 1);
+        $ascii = idn_to_ascii($domain, IDNA_USE_STD3_RULES, INTL_IDNA_VARIANT_UTS46);
+        return $ascii === false ? $query : $local . $ascii;
+    }
+
+    /**
      *  Lookup query
      *
      * @param string $query Domain name or other entity
-     * @param boolean $is_utf True if domain name encoding is utf-8 already, otherwise convert it with utf8_encode() first
+     * @param boolean $is_utf True if domain name encoding is utf-8 already, otherwise it is read as ISO-8859-1 and converted to utf-8 first
      *
      */
     public function lookup($query = '', $is_utf = true)
@@ -76,13 +98,10 @@ class Whois extends WhoisClient
 
         $query = trim($query);
 
-        $idn = new IdnaConvert();
-
-        if ($is_utf) {
-            $query = $idn->encode($query);
-        } else {
-            $query = $idn->encode(utf8_encode($query));
+        if (!$is_utf) {
+            $query = mb_convert_encoding($query, 'UTF-8', 'ISO-8859-1');
         }
+        $query = self::idnToAscii($query);
 
         // If domain to query was not set
         if (!isset($query) || $query == '') {
