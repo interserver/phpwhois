@@ -60,3 +60,21 @@ if (!function_exists('phpwhois_set')) {
         $ref = $value;
     }
 }
+
+/**
+ * A whois field as PHP 7 read it in arithmetic and in a comparison with a number: its
+ * leading number ('2027T00:00:00Z' is 2027, '  12 ' is 12), 0 when it has none ('Expiry').
+ * PHP 8 compares such a string with an int as strings and throws on 'Expiry' + 2000.
+ */
+if (!function_exists('phpwhois_num')) {
+    function phpwhois_num($value)
+    {
+        if (is_int($value) || is_float($value)) {
+            return $value;
+        }
+        if (!is_string($value)) {
+            return 0;
+        }
+        return is_numeric($value) ? $value + 0 : (int) (float) $value;
+    }
+}

@@ -699,7 +699,7 @@ function get_date($date, $format) {
     $date = str_replace("\t", ' ', $date);
 
     $parts = explode(' ', $date);
-    $res = false;
+    $res = array();
 
     if ((strlen($parts[0]) == 8 || count($parts) == 1) && is_numeric($parts[0])) {
         $val = $parts[0];
@@ -730,8 +730,16 @@ function get_date($date, $format) {
         return $date;
 
     $ok = false;
+    // PHP 8 compares a non-numeric string with an int as strings ('Expiry' > 1900 is true),
+    // so a word among the parts swapped with the year forever (the webhosting reminder cron
+    // spun for hours on "Expiry date 2027-01-01"); phpwhois_num() keeps PHP 7's numeric
+    // reading. Two year-like parts swapped forever on any PHP: give up after a few passes.
+    $passes = 0;
 
     while (!$ok) {
+        if (++$passes > 10) {
+            return $date;
+        }
         reset($res);
         $ok = true;
 
@@ -740,14 +748,14 @@ function get_date($date, $format) {
                 continue;
 
             if (!is_numeric($val) && isset($months[substr(strtolower($val), 0, 3)])) {
-                $res[$key] = $res['m'];
+                $res[$key] = isset($res['m']) ? $res['m'] : '';
                 $res['m'] = $months[substr(strtolower($val), 0, 3)];
                 $ok = false;
                 break;
             }
 
-            if ($key != 'y' && $key != 'Y' && $val > 1900) {
-                $res[$key] = $res['y'];
+            if ($key != 'y' && $key != 'Y' && phpwhois_num($val) > 1900) {
+                $res[$key] = isset($res['y']) ? $res['y'] : '';
                 $res['y'] = $val;
                 $ok = false;
                 break;
@@ -755,17 +763,21 @@ function get_date($date, $format) {
         }
     }
 
-    if ($res['m'] > 12) {
-        $v = $res['m'];
-        $res['m'] = $res['d'];
-        $res['d'] = $v;
+    $y = phpwhois_num(isset($res['y']) ? $res['y'] : 0);
+    $m = phpwhois_num(isset($res['m']) ? $res['m'] : 0);
+    $d = phpwhois_num(isset($res['d']) ? $res['d'] : 0);
+
+    if ($m > 12) {
+        $v = $m;
+        $m = $d;
+        $d = $v;
     }
 
-    if ($res['y'] < 70)
-        $res['y'] += 2000;
+    if ($y < 70)
+        $y += 2000;
     else
-    if ($res['y'] <= 99)
-        $res['y'] += 1900;
+    if ($y <= 99)
+        $y += 1900;
 
-    return sprintf("%.4d-%02d-%02d", $res['y'], $res['m'], $res['d']);
+    return sprintf("%.4d-%02d-%02d", $y, $m, $d);
 }
